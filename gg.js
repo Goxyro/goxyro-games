@@ -44,7 +44,7 @@ const auto=b=>{const f=bf(b);return (f.e?EST[f.e][1]:'Juegos')+(f.p?` en ${f.p}`
 const bt=b=>b.t||auto(b);
 const enB=(g,b)=>{const f=bf(b);return g.vs.some(x=>['e','p','f','y'].every(k=>!f[k]||x[k]==f[k]))};
 const st=e=>`<svg class="st" viewBox="0 0 14 14" aria-hidden="true">${SVG[e]}</svg>`;
-const yr=y=>+String(y).slice(-4)||0,now=()=>String(new Date().getFullYear());
+const ANTES='2020 o antes',yr=y=>(parseInt(y)||0)-(/antes/.test(y)?.5:0),now=()=>String(new Date().getFullYear());
 const F={q:'',e:'',p:'',f:'',y:''};
 const hit=x=>(!F.e||x.e==F.e)&&(!F.p||x.p==F.p)&&(!F.f||x.f==F.f)&&(!F.y||x.y==F.y);
 const uniq=k=>[...new Set(J.flatMap(g=>g.vs.map(x=>x[k])))].filter(Boolean);
@@ -63,8 +63,8 @@ function results(){
   }
   const best=g=>Math.max(...g.vs.filter(hit).map(x=>yr(x.y)));
   const gs=J.filter(g=>norm(g.t).includes(norm(F.q))&&g.vs.some(hit)).sort((a,b)=>(F.e=='C'?best(b)-best(a):0)||a.t.localeCompare(b.t,'es'));
-  const tags=[F.p,F.f,F.y].filter(Boolean).join(', ');
-  return `<div class="sh"><h2 role="status">${gs.length} ${gs.length==1?'juego':'juegos'}${tags?` en ${esc(tags)}`:''}</h2><button class="btn txt" data-a="clear">Quitar filtros</button></div>${gs.length&&!F.q&&!U.baldas.some(b=>['e','p','f','y'].every(k=>bf(b)[k]==F[k]))?'<button class="btn" style="margin-bottom:8px" data-a="nbalda">Guardar como balda</button>':''}`+(gs.length?`<ul class="list">${gs.map(row).join('')}</ul>`:`<div class="empty"><p>Ningún juego coincide con la búsqueda y los filtros.</p><a class="btn" href="#/nuevo">Añadir juego</a></div>`);
+  const act2=['e','p','f','y'].filter(k=>F[k]),nom=k=>k=='e'?EST[F.e][1]:F[k];
+  return `<div class="sh"><h2 role="status">${gs.length} ${gs.length==1?'juego':'juegos'}<span class="sr">${act2.map(k=>', '+esc(nom(k))).join('')}</span></h2><button class="btn txt" data-a="clear">Quitar todo</button></div>${act2.length?`<div class="chips act" role="group" aria-label="Filtros activos">${act2.map(k=>`<button data-a="sinf" data-k="${k}" aria-label="Quitar filtro ${esc(nom(k))}">${esc(nom(k))}<svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2 2 8 8M10 2l-8 8"/></svg></button>`).join('')}</div>`:''}${gs.length&&!F.q&&!U.baldas.some(b=>['e','p','f','y'].every(k=>bf(b)[k]==F[k]))?'<button class="btn" style="margin-bottom:8px" data-a="nbalda">Guardar como balda</button>':''}`+(gs.length?`<ul class="list">${gs.map(row).join('')}</ul>`:`<div class="empty"><p>${F.q&&act2.length&&J.some(g=>norm(g.t).includes(norm(F.q)))?`«${esc(F.q)}» está en tu biblioteca, pero no con estos filtros.</p><button class="btn" data-a="soloq">Quitar solo los filtros</button>`:F.q?`No tienes ningún juego que se llame «${esc(F.q)}».</p><a class="btn" href="#/nuevo">Añadir juego</a>`:'Ningún juego coincide con estos filtros.</p><button class="btn" data-a="clear">Quitar filtros</button>'}</div>`);
 }
 const tots=()=>Object.keys(EST).map(k=>`<button class="tot" data-a="tot" data-e="${k}" aria-pressed="${F.e==k}"><b>${count(k)}</b><span>${st(k)}${EST[k][1]}</span></button>`).join('');
 const hace=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ahora mismo':m<60?`hace ${m} min`:new Date(t).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})};
@@ -80,7 +80,7 @@ function entrada(err=''){document.body.classList.add('fuera');const k=$('#clave'
 async function enviaClave(f){const b=$('.pri',f);if(b.disabled)return;b.disabled=true;b.textContent='Conectando…';try{await conecta($('#clave').value)}catch(e){entrada(e.message);$('#clave').focus()}}
 // Botón Atrás de Android: true si ya se ha atendido aquí
 function atras(){if(dlg.open){dlg.close();return true}if(B.l.length){cierra();return true}const h=location.hash;if(!h||h=='#/'){if(F.q||F.e||F.p||F.f||F.y){A.clear();return true}return false}return 'volver'}
-function lib(){const n=[F.p,F.f,F.y].filter(Boolean).length;
+function lib(){const n=[F.e,F.p,F.f,F.y].filter(Boolean).length;
   app.innerHTML=`<div class="bar"><h1 class="logo">${LOGO(U.estilo)}<span class="sr">Goxyro Games, tu biblioteca</span></h1><a class="btn per" href="#/personalizar" aria-label="Personalizar" title="Personalizar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2 0-1.700-1-1.500-1-2.800 0-1 .8-1.700 2-1.700h2.500A3.500 3.500 0 0 0 21 11c0-4.500-4-8-9-8zM7.500 11.500h.01M10 7.500h.01M15 7.500h.01"/></svg><span aria-hidden="true">Personalizar</span></a></div><p id="nube" role="status" hidden></p><div class="find"><label><span class="sr">Buscar juego</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input id="q" type="search" placeholder="Buscar juego" value="${esc(F.q)}"></label><button class="btn" data-a="filt">Filtros${n?` (${n})`:''}</button></div><div class="tots">${tots()}</div><div id="res">${results()}</div>`;avisoNube()}
 function game(g){app.innerHTML=`<div class="narrow"><div class="bar">${back}<span style="flex:1"></span><a class="btn" href="#/editar/${g.id}">Editar</a></div><div class="hero">${box(g)}<h1>${esc(g.t)}</h1></div>${g.vs.map((x,i)=>`<div class="ver" ${col(x.p)}><p><span><strong>${esc(x.p)}</strong><br><small>${esc(x.f)}</small></span>${x.e=='C'?`<strong>${esc(x.y)}</strong>`:''}</p>${seg(x.e,i)}</div>`).join('')}<a class="btn" style="width:100%" href="#/editar/${g.id}/version">Añadir versión</a></div>`}
 function sum(){const m={};J.forEach(g=>g.vs.forEach(x=>{if(x.e=='C')m[x.y]=(m[x.y]||0)+1}));const mx=Math.max(1,...Object.values(m));
@@ -141,7 +141,7 @@ function form(){
   <div class="f bus"><label for="ti">Título</label><input id="ti" name="t" value="${esc(D.t)}" placeholder="Escribe para buscar el juego" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" ${h.t?'aria-invalid="true" aria-describedby="et"':''}><ul id="sug" role="listbox" aria-label="Juegos encontrados" hidden></ul><p id="sm" role="status">${esc(B.m)}</p></div><div class="err" id="et" style="margin:-10px 0 16px" ${h.t?'':'hidden'}>${h.t||''}</div>
   <div class="cov">${box(D)}<button type="button" class="btn" data-a="cov">${D.c?'Cambiar carátula':'Elegir carátula'}</button></div>
   ${D.vs.map((x,i)=>`<fieldset><legend class="sr">Versión ${i+1}</legend><div class="two"><label class="f"><span>Plataforma</span><select name="p${i}">${plats(x.p)}</select></label><label class="f"><span>Formato</span><select name="f${i}">${opts([...FORM,...uniq('f')],x.f)}<option value="+">Otro…</option></select></label></div><span class="lg">Estado</span>${seg(x.e,i)}
-  ${x.e=='C'?`<label class="f" style="margin:16px 0 0"><span>Año en que lo completaste</span><input name="y${i}" value="${esc(x.y)}" inputmode="numeric" ${h['y'+i]?`aria-invalid="true" aria-describedby="ey${i}"`:''}></label>${h['y'+i]?`<div class="err" id="ey${i}">${h['y'+i]}</div>`:''}`:''}
+  ${x.e=='C'?`<label class="f" style="margin:16px 0 0"><span>Año en que lo completaste</span><input name="y${i}" value="${esc(x.y)}" inputmode="numeric" ${h['y'+i]?`aria-invalid="true" aria-describedby="ey${i}"`:''}></label><button type="button" class="btn txt" style="margin-top:8px" data-a="antes" data-i="${i}">${ANTES}</button>${h['y'+i]?`<div class="err" id="ey${i}">${h['y'+i]}</div>`:''}`:''}
   ${D.vs.length>1?`<button type="button" class="btn bad txt" style="margin-top:10px" data-a="delv" data-i="${i}">Quitar versión</button>`:''}</fieldset>`).join('')}
   <button type="button" class="btn" style="width:100%" data-a="addv">Añadir versión</button>
   <div class="acts"><button class="btn pri" style="flex:1">Guardar juego</button>${D.id?'<button type="button" class="btn bad" data-a="del">Borrar juego</button>':''}</div></form>`}
@@ -156,16 +156,19 @@ function route(){
 }
 let tt;function toast(m,undo){clearTimeout(tt);const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{undo();t.textContent='';route()};t.append(b)}tt=setTimeout(()=>t.textContent='',6000)}
 const sheet=(h,label)=>{dlg.innerHTML=h;dlg.setAttribute('aria-label',label);if(!dlg.open)dlg.showModal()};
-function filt(){const g=(t,k,l)=>`<h2>${t}</h2><div class="chips" role="group" aria-label="${t}">${l.map(o=>`<button data-a="chip" data-k="${k}" data-v="${esc(o)}" aria-pressed="${F[k]==o}">${esc(o)}</button>`).join('')}</div>`;
-  const n=J.filter(g=>norm(g.t).includes(norm(F.q))&&g.vs.some(hit)).length;
-  sheet(g('Plataforma','p',uniq('p'))+g('Formato','f',uniq('f'))+g('Año','y',uniq('y').sort((a,b)=>yr(b)-yr(a)))+`<div class="acts"><button class="btn" data-a="clear">Quitar filtros</button><button class="btn pri" style="flex:1" data-a="close">Ver ${n} ${n==1?'juego':'juegos'}</button></div>`,'Filtros')}
+// Cuántos juegos quedarían al elegir cada opción, respetando los demás filtros
+const cuantos=(k,o)=>{const f={...F,[k]:o};if(k=='y'&&f.e!='C')f.e='';if(k=='e'&&o!='C')f.y='';return J.filter(g=>norm(g.t).includes(norm(f.q))&&g.vs.some(x=>['e','p','f','y'].every(c=>!f[c]||x[c]==f[c]))).length};
+function filt(){const y0=dlg.open?dlg.scrollTop:0,g=(t,k,l)=>`<h2>${t}</h2><div class="chips" role="group" aria-label="${t}">${l.map(o=>{const n=cuantos(k,o),on=F[k]==o,t=k=='e'?EST[o][1]:o;return`<button data-a="chip" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on}" ${n||on?'':'disabled'}>${esc(t)}<small>${n}<span class="sr"> ${n==1?'juego':'juegos'}</span></small></button>`}).join('')}</div>`;
+  const n=J.filter(g=>norm(g.t).includes(norm(F.q))&&g.vs.some(hit)).length,mas=k=>uniq(k).sort((a,b)=>J.filter(g=>g.vs.some(x=>x[k]==b)).length-J.filter(g=>g.vs.some(x=>x[k]==a)).length);
+  sheet(g('Estado','e',Object.keys(EST))+g('Plataforma','p',mas('p'))+g('Formato','f',mas('f'))+g('Año en que lo completaste','y',uniq('y').sort((a,b)=>yr(b)-yr(a)))+`<div class="acts pie"><button class="btn" data-a="clear" ${F.q||F.e||F.p||F.f||F.y?'':'disabled'}>Quitar todo</button><button class="btn pri" style="flex:1" data-a="close">Ver ${n} ${n==1?'juego':'juegos'}</button></div>`,'Filtros');dlg.scrollTop=y0}
 const setE=(x,e)=>{x.e=e;x.y=e=='C'?(x.y||now()):''};
 const same=()=>J.find(g=>g.id!=D.id&&norm(g.t)==norm(D.t));
 const A={
   back(){history.length>1?history.back():location.hash='#/'},
+  sinf(d){F[d.k]='';lib();($('.act button')||$('#q')).focus({preventScroll:true})},soloq(){Object.assign(F,{e:'',p:'',f:'',y:''});lib()},
   tot(d){F.e=F.e==d.e?'':d.e;if(F.e!='C')F.y='';if(location.hash.includes('resumen'))location.hash='#/';else lib()},
   ver(d){const {e,p,f,y}=bf(U.baldas[d.i]);Object.assign(F,{e,p,f,y});lib();scrollTo(0,0)},
-  sinc(){sincroniza()},desc(){sheet(`<h2>¿Desconectar este dispositivo?</h2><p>${NUBE.sucio||SUBIR.size?'<b>Hay cambios sin subir a GitHub y se perderán.</b> Sincroniza antes. ':''}Tus juegos se quitarán de aquí, pero seguirán en GitHub. Para volver necesitarás una clave.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn bad" data-a="descok">Desconectar</button></div>`,'Desconectar')},descok(){dlg.close();desconecta()},
+  antes({i}){const c=$(`[name=y${i}]`);c.value=ANTES;c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}))},sinc(){sincroniza()},desc(){sheet(`<h2>¿Desconectar este dispositivo?</h2><p>${NUBE.sucio||SUBIR.size?'<b>Hay cambios sin subir a GitHub y se perderán.</b> Sincroniza antes. ':''}Tus juegos se quitarán de aquí, pero seguirán en GitHub. Para volver necesitarás una clave.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn bad" data-a="descok">Desconectar</button></div>`,'Desconectar')},descok(){dlg.close();desconecta()},
   estilo({v:k}){if(k==U.estilo)return;const {sala,acc,balda}=U;U.por={...U.por,[U.estilo]:{sala,acc,balda}};const e=ESTILO[k];Object.assign(U,{estilo:k,sala:e[2][0],acc:'',balda:e[3]},U.por[k]);repers(`[data-a=estilo][data-v="${k}"]`)},
   set(d){U[d.k]=d.v;repers(`[data-k="${d.k}"][data-v="${d.v}"]`)},pcr(d){delete U.col[d.v];repers()},
   mv(d){const i=+d.i,j=i+ +d.d;[U.baldas[i],U.baldas[j]]=[U.baldas[j],U.baldas[i]];repers(`[data-a=mv][data-i="${j}"][data-d="${d.d}"],[data-a=mv][data-i="${j}"]`)},
@@ -175,7 +178,7 @@ const A={
   nbalda(){sheet(`<h2>Guardar como balda</h2><p style="margin-bottom:16px">Aparecerá en el inicio y se actualizará sola con tus juegos.</p><label class="f"><span>Nombre</span><input id="nb" placeholder="${esc(auto({...F}))}" autocomplete="off"></label><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" style="flex:1" data-a="nbok">Guardar balda</button></div>`,'Guardar como balda')},
   nbok(){const {e,p,f,y}=F;U.baldas.unshift({t:$('#nb').value.trim(),e,p,f,y,on:1});aspecto();A.clear();scrollTo(0,0);toast('Balda guardada')},anyo(d){Object.assign(F,{q:'',p:'',f:'',e:'C',y:d.y})},
   clear(){Object.assign(F,{q:'',e:'',p:'',f:'',y:''});dlg.close();lib()},filt,close(){dlg.close()},
-  chip(d){F[d.k]=F[d.k]==d.v?'':d.v;if(F.y&&F.e!='C')F.e='';lib();filt();[...dlg.querySelectorAll('[data-k]')].find(b=>b.dataset.k==d.k&&b.dataset.v==d.v)?.focus()},
+  chip(d){F[d.k]=F[d.k]==d.v?'':d.v;if(d.k=='e'&&F.e!='C')F.y='';if(d.k=='y'&&F.y&&F.e!='C')F.e='';lib();filt();[...dlg.querySelectorAll('[data-k]')].find(b=>b.dataset.k==d.k&&b.dataset.v==d.v)?.focus({preventScroll:true})},
   est(d){const f=$('form'),g=f?D:J.find(g=>g.id==location.hash.split('/')[2]),x=g.vs[d.i],old={...x};setE(x,d.e);f?form():game(g);$(`[data-a=est][data-i="${d.i}"][data-e="${d.e}"]`).focus();if(!f&&old.e!=d.e){toca(g);toast(`${x.p}: ${EST[d.e][0].toLowerCase()}${d.e=='C'?' en '+x.y:''}`,()=>{const h=J.find(j=>j.id==g.id);if(h?.vs[d.i]){Object.assign(h.vs[d.i],old);toca(h)}})}},
   addv(){D.vs.push(nv());form();$(`[name=p${D.vs.length-1}]`).focus()},delv(d){D.vs.splice(d.i,1);form();$('[data-a=addv]').focus()},
   async cov(){const pie='<div class="acts"><label class="btn">Desde la galería<input type="file" accept="image/*" class="sr" id="file"></label><button class="btn" data-a="setc" data-c="">Sin carátula</button><button class="btn txt" data-a="close">Cancelar</button></div>',ver=h=>sheet(`<h2>Elegir carátula</h2>${h}${pie}`,'Elegir carátula'),d=D;
@@ -205,7 +208,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(/^[pf]\d/.test(t.name)){const k=t.name[0],i=t.name.slice(1);if(t.value=='+'){const n=document.createElement('input');n.name=t.name;n.placeholder=k=='p'?'Nueva plataforma':'Nuevo formato';t.replaceWith(n);n.focus();D.vs[i][k]=''}else{D.toc=1;D.vs[i][k]=t.value.trim();if(t.tagName=='SELECT'){form();$(`[name=${t.name}]`).focus()}}}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id=='fcon')return enviaClave(e.target);cierra();errs={};D.t=D.t.trim();const s=same();
   if(!D.t)errs.t='Escribe el título del juego.';else if(s)errs.t=`Ya tienes este juego. <a href="#/editar/${s.id}/version">Añadir una versión a su ficha</a>`;
-  D.vs.forEach((x,i)=>{if(x.e=='C'&&!/^(\d{4}|2019\/2020)$/.test(x.y))errs['y'+i]='Escribe un año de cuatro cifras, por ejemplo 2026.';x.p=x.p||'Sin plataforma';x.f=x.f||'Sin formato'});
+  D.vs.forEach((x,i)=>{if(x.e=='C'&&!/^\d{4}$/.test(x.y)&&x.y!=ANTES)errs['y'+i]='Escribe un año de cuatro cifras, por ejemplo 2026, o «2020 o antes».';x.p=x.p||'Sin plataforma';x.f=x.f||'Sin formato'});
   if(Object.keys(errs).length){form();return $('[aria-invalid]').focus()}
   const d=D,b=$('form .pri');if(b.disabled)return;b.disabled=true;b.textContent='Guardando…';let sin=false;
   const c=d.c;try{d.c=await fijaCaratula(c)}catch{d.c=J.find(g=>g.id==d.id)?.c||'';sin=true}

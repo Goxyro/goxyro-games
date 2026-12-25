@@ -157,15 +157,40 @@ function route(){
   if(!x){scrollTo(0,0);app.focus({preventScroll:true})}
 }
 let tt;function toast(m,undo){clearTimeout(tt);const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{undo();t.textContent='';route()};t.append(b)}tt=setTimeout(()=>t.textContent='',6000)}
-const sheet=(h,label)=>{dlg.innerHTML=h;dlg.setAttribute('aria-label',label);if(!dlg.open)dlg.showModal()};
+const sheet=(h,label,cls='')=>{dlg.className=cls;dlg.innerHTML=h;dlg.setAttribute('aria-label',label);if(!dlg.open)dlg.showModal()};
 // Cuántos juegos quedarían al elegir cada opción, respetando los demás filtros
 const cuantos=(k,o)=>{const f={...F,[k]:o};if(k=='y'&&f.e!='C')f.e='';if(k=='e'&&o!='C')f.y='';return J.filter(g=>norm(g.t).includes(norm(f.q))&&g.vs.some(x=>['e','p','f','y'].every(c=>!f[c]||x[c]==f[c]))).length};
 function filt(){const y0=dlg.open?dlg.scrollTop:0,g=(t,k,l)=>`<h2>${t}</h2><div class="chips" role="group" aria-label="${t}">${l.map(o=>{const n=cuantos(k,o),on=F[k]==o,t=k=='e'?EST[o][1]:o;return`<button data-a="chip" data-k="${k}" data-v="${esc(o)}" aria-pressed="${on}" ${n||on?'':'disabled'}>${esc(t)}<small>${n}<span class="sr"> ${n==1?'juego':'juegos'}</span></small></button>`}).join('')}</div>`;
   const n=J.filter(g=>norm(g.t).includes(norm(F.q))&&g.vs.some(hit)).length,mas=k=>uniq(k).sort((a,b)=>J.filter(g=>g.vs.some(x=>x[k]==b)).length-J.filter(g=>g.vs.some(x=>x[k]==a)).length);
   sheet(g('Estado','e',Object.keys(EST))+g('Plataforma','p',mas('p'))+g('Formato','f',mas('f'))+g('Año en que lo completaste','y',uniq('y').sort((a,b)=>yr(b)-yr(a)))+`<div class="acts pie"><button class="btn" data-a="clear" ${F.q||F.e||F.p||F.f||F.y?'':'disabled'}>Quitar todo</button><button class="btn pri" style="flex:1" data-a="close">Ver ${n} ${n==1?'juego':'juegos'}</button></div>`,'Filtros');dlg.scrollTop=y0}
+// ---------- ¿A qué juego? ----------
+// Saca un pendiente al azar. No repite hasta que han salido todos los de la plataforma elegida.
+const R={p:'',id:'',i:0,vistos:new Set};
+const pendientes=p=>J.filter(g=>g.vs.some(x=>x.e=='P'&&(!p||x.p==p)));
+const alguno=l=>l[Math.floor(Math.random()*l.length)];
+function tira(){
+  if(R.p&&!pendientes(R.p).length)R.p='';const l=pendientes(R.p);if(!l.length)return dlg.close();
+  let q=l.filter(g=>!R.vistos.has(g.id));if(!q.length){l.forEach(g=>R.vistos.delete(g.id));q=l.filter(g=>g.id!=R.id||l.length==1)}
+  const g=alguno(q),x=alguno(g.vs.filter(x=>x.e=='P'&&(!R.p||x.p==R.p)));R.id=g.id;R.i=g.vs.indexOf(x);R.vistos.add(g.id);
+  const fila=[g];while(fila.length<18){const o=l.filter(y=>y!=fila[0]);fila.unshift(alguno(o.length?o:l))}
+  for(let k=0;k<4;k++){const o=l.filter(y=>y!=fila.at(-1));fila.push(alguno(o.length?o:l))}
+  const ps=[...new Set(pendientes('').flatMap(g=>g.vs.filter(x=>x.e=='P').map(x=>x.p)))].map(p=>[p,pendientes(p).length]).sort((a,b)=>b[1]-a[1]);
+  const opc=(p,t,n)=>`<option value="${esc(p)}" ${R.p==p?'selected':''}>${esc(t)} (${n})</option>`;
+  sheet(`<div class="cab"><h2>¿A qué juego?</h2>${ps.length>1?`<select id="azp" aria-label="Plataforma">${opc('','Todas',pendientes('').length)}${ps.map(([p,n])=>opc(p,p,n)).join('')}</select>`:''}<button class="btn txt sq" data-a="close" aria-label="Cerrar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="shelf reel" aria-hidden="true"><div class="tira">${fila.map(y=>box(y)).join('').replaceAll(' loading="lazy"','')}</div></div>
+  <div class="sale" role="status"></div>
+  <div class="acts"><button class="btn" data-a="azar" ${l.length>1?'autofocus':'disabled'}>Volver a tirar</button><button class="btn pri" style="flex:1" data-a="empieza" disabled>Empezar</button></div>`,'¿A qué juego?','corta');
+  const t=$('.tira',dlg),b=t.children[17],fin='translateX('+(t.parentElement.clientWidth/2-b.offsetLeft-b.offsetWidth/2)+'px)';t.style.transform=fin;
+  const para=()=>{if(!t.isConnected)return;b.classList.add('sel');t.classList.add('ya');$('[data-a=empieza]',dlg).disabled=false;
+    $('.sale',dlg).innerHTML=`<strong>${esc(g.t)}</strong><span><b class="pl" ${col(x.p)}>${esc(x.p)}</b> ${esc(x.f)}${l.length==1?', el único pendiente':''}</span>`};
+  if(l.length==1||matchMedia('(prefers-reduced-motion:reduce)').matches)return para();
+  const an=t.animate([{transform:'translateX(0)'},{transform:fin}],{duration:2200,easing:'cubic-bezier(.12,.7,.15,1)'});t.parentElement.onclick=()=>an.finish();an.finished.then(para,()=>{})}
 const setE=(x,e)=>{x.e=e;x.y=e=='C'?(x.y||now()):''};
 const same=()=>J.find(g=>g.id!=D.id&&norm(g.t)==norm(D.t));
 const A={
+  azar(){if(!count('P'))return toast('No tienes juegos pendientes. Añade alguno para poder tirar.');const otra=dlg.open;tira();if(otra)$('[data-a=azar]',dlg)?.focus({preventScroll:true})},azarp(p){R.p=p;tira();$('#azp')?.focus({preventScroll:true})},
+  empieza(){const id=R.id,i=R.i,g=J.find(g=>g.id==id),x=g?.vs[i];if(x?.e!='P'){tira();return} // cambió en otro dispositivo mientras tanto
+    setE(x,'E');toca(g);dlg.close();const h='#/juego/'+id;location.hash==h?route():location.hash=h;toast(`${x.p}: en curso`,()=>{const h=J.find(j=>j.id==id);if(h?.vs[i]){setE(h.vs[i],'P');toca(h)}})},
   back(){history.length>1?history.back():location.hash='#/'},
   sinf(d){F[d.k]='';lib();($('.act button')||$('#q')).focus({preventScroll:true})},soloq(){Object.assign(F,{e:'',p:'',f:'',y:''});lib()},
   tot(d){F.e=F.e==d.e?'':d.e;if(F.e!='C')F.y='';if(location.hash.includes('resumen'))location.hash='#/';else lib()},
@@ -204,6 +229,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.b){U.baldas[t.dataset.b].t=t.value.trim();return aspecto()}
   if(t.id=='q'){F.q=t.value;$('#res').innerHTML=results()}else if(t.name=='t'){D.t=t.value;teclea(t.value);delete errs.t;$('#et').hidden=true;t.removeAttribute('aria-invalid')}else if(/^y\d/.test(t.name))D.vs[t.name.slice(1)].y=t.value.trim()});
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.id=='azp')return A.azarp(t.value);
   if(t.type=='color')return repers(t.id?'#acc':`[data-p="${t.dataset.p}"]`);
   if(t.id=='file'&&t.files[0]){const r=new FileReader();r.onload=()=>A.setc({c:r.result});r.readAsDataURL(t.files[0])}
   else if(t.name=='t'){const s=same();$('#et').hidden=!s;if(s)$('#et').innerHTML=`Ya tienes este juego. <a href="#/editar/${s.id}/version">Añadir una versión a su ficha</a>`}

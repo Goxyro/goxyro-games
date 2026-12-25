@@ -141,10 +141,12 @@ function form(){
   <div class="f bus"><label for="ti">Título</label><input id="ti" name="t" value="${esc(D.t)}" placeholder="Escribe para buscar el juego" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" ${h.t?'aria-invalid="true" aria-describedby="et"':''}><ul id="sug" role="listbox" aria-label="Juegos encontrados" hidden></ul><p id="sm" role="status">${esc(B.m)}</p></div><div class="err" id="et" style="margin:-10px 0 16px" ${h.t?'':'hidden'}>${h.t||''}</div>
   <div class="cov">${box(D)}<button type="button" class="btn" data-a="cov">${D.c?'Cambiar carátula':'Elegir carátula'}</button></div>
   ${D.vs.map((x,i)=>`<fieldset><legend class="sr">Versión ${i+1}</legend><div class="two"><label class="f"><span>Plataforma</span><select name="p${i}">${plats(x.p)}</select></label><label class="f"><span>Formato</span><select name="f${i}">${opts([...FORM,...uniq('f')],x.f)}<option value="+">Otro…</option></select></label></div><span class="lg">Estado</span>${seg(x.e,i)}
-  ${x.e=='C'?`<label class="f" style="margin:16px 0 0"><span>Año en que lo completaste</span><input name="y${i}" value="${esc(x.y)}" inputmode="numeric" ${h['y'+i]?`aria-invalid="true" aria-describedby="ey${i}"`:''}></label><button type="button" class="btn txt" style="margin-top:8px" data-a="antes" data-i="${i}">${ANTES}</button>${h['y'+i]?`<div class="err" id="ey${i}">${h['y'+i]}</div>`:''}`:''}
+  ${x.e=='C'?`<label class="f" style="margin:16px 0 0"><span>Año en que lo completaste</span><select name="y${i}">${opts(anyos(x.y),x.y)}</select></label>`:''}
   ${D.vs.length>1?`<button type="button" class="btn bad txt" style="margin-top:10px" data-a="delv" data-i="${i}">Quitar versión</button>`:''}</fieldset>`).join('')}
   <button type="button" class="btn" style="width:100%" data-a="addv">Añadir versión</button>
   <div class="acts"><button class="btn pri" style="flex:1">Guardar juego</button>${D.id?'<button type="button" class="btn bad" data-a="del">Borrar juego</button>':''}</div></form>`}
+// Del año actual a 2021 y «2020 o antes»; conserva cualquier otro año que ya tenga el juego
+const anyos=s=>[...new Set([...Array.from({length:Math.max(1,now()-2020)},(_,i)=>String(now()-i)),ANTES,s])].filter(Boolean).sort((a,b)=>yr(b)-yr(a));
 const nv=()=>v('PC','Steam','P');
 function route(){
   if(!listo)return;if(!TOK&&!J.length)return entrada();document.body.classList.remove('fuera');
@@ -168,7 +170,7 @@ const A={
   sinf(d){F[d.k]='';lib();($('.act button')||$('#q')).focus({preventScroll:true})},soloq(){Object.assign(F,{e:'',p:'',f:'',y:''});lib()},
   tot(d){F.e=F.e==d.e?'':d.e;if(F.e!='C')F.y='';if(location.hash.includes('resumen'))location.hash='#/';else lib()},
   ver(d){const {e,p,f,y}=bf(U.baldas[d.i]);Object.assign(F,{e,p,f,y});lib();scrollTo(0,0)},
-  antes({i}){const c=$(`[name=y${i}]`);c.value=ANTES;c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}))},sinc(){sincroniza()},desc(){sheet(`<h2>¿Desconectar este dispositivo?</h2><p>${NUBE.sucio||SUBIR.size?'<b>Hay cambios sin subir a GitHub y se perderán.</b> Sincroniza antes. ':''}Tus juegos se quitarán de aquí, pero seguirán en GitHub. Para volver necesitarás una clave.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn bad" data-a="descok">Desconectar</button></div>`,'Desconectar')},descok(){dlg.close();desconecta()},
+  sinc(){sincroniza()},desc(){sheet(`<h2>¿Desconectar este dispositivo?</h2><p>${NUBE.sucio||SUBIR.size?'<b>Hay cambios sin subir a GitHub y se perderán.</b> Sincroniza antes. ':''}Tus juegos se quitarán de aquí, pero seguirán en GitHub. Para volver necesitarás una clave.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn bad" data-a="descok">Desconectar</button></div>`,'Desconectar')},descok(){dlg.close();desconecta()},
   estilo({v:k}){if(k==U.estilo)return;const {sala,acc,balda}=U;U.por={...U.por,[U.estilo]:{sala,acc,balda}};const e=ESTILO[k];Object.assign(U,{estilo:k,sala:e[2][0],acc:'',balda:e[3]},U.por[k]);repers(`[data-a=estilo][data-v="${k}"]`)},
   set(d){U[d.k]=d.v;repers(`[data-k="${d.k}"][data-v="${d.v}"]`)},pcr(d){delete U.col[d.v];repers()},
   mv(d){const i=+d.i,j=i+ +d.d;[U.baldas[i],U.baldas[j]]=[U.baldas[j],U.baldas[i]];repers(`[data-a=mv][data-i="${j}"][data-d="${d.d}"],[data-a=mv][data-i="${j}"]`)},
@@ -208,7 +210,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(/^[pf]\d/.test(t.name)){const k=t.name[0],i=t.name.slice(1);if(t.value=='+'){const n=document.createElement('input');n.name=t.name;n.placeholder=k=='p'?'Nueva plataforma':'Nuevo formato';t.replaceWith(n);n.focus();D.vs[i][k]=''}else{D.toc=1;D.vs[i][k]=t.value.trim();if(t.tagName=='SELECT'){form();$(`[name=${t.name}]`).focus()}}}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id=='fcon')return enviaClave(e.target);cierra();errs={};D.t=D.t.trim();const s=same();
   if(!D.t)errs.t='Escribe el título del juego.';else if(s)errs.t=`Ya tienes este juego. <a href="#/editar/${s.id}/version">Añadir una versión a su ficha</a>`;
-  D.vs.forEach((x,i)=>{if(x.e=='C'&&!/^\d{4}$/.test(x.y)&&x.y!=ANTES)errs['y'+i]='Escribe un año de cuatro cifras, por ejemplo 2026, o «2020 o antes».';x.p=x.p||'Sin plataforma';x.f=x.f||'Sin formato'});
+  D.vs.forEach(x=>{if(x.e=='C')x.y=x.y||now();x.p=x.p||'Sin plataforma';x.f=x.f||'Sin formato'});
   if(Object.keys(errs).length){form();return $('[aria-invalid]').focus()}
   const d=D,b=$('form .pri');if(b.disabled)return;b.disabled=true;b.textContent='Guardando…';let sin=false;
   const c=d.c;try{d.c=await fijaCaratula(c)}catch{d.c=J.find(g=>g.id==d.id)?.c||'';sin=true}
